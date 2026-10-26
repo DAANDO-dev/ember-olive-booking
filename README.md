@@ -43,5 +43,4 @@ dotnet run --project src/EmberOlive.Admin --launch-profile http
 ## Not done yet
 
 - **No login on the admin page** — anyone who can open it can change bookings. Add authentication before hosting it online.
-- The website form does not call the API yet (next step).
 - Uses `EnsureCreated()` for the database; switch to EF Core migrations before changing the table in production.
