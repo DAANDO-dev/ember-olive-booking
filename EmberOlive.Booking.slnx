@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EmberOlive.Admin/EmberOlive.Admin.csproj" />
+    <Project Path="src/EmberOlive.Api/EmberOlive.Api.csproj" />
+    <Project Path="src/EmberOlive.Shared/EmberOlive.Shared.csproj" />
+  </Folder>
+</Solution>

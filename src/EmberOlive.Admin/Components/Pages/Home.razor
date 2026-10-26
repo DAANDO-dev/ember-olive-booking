@@ -1,0 +1,134 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@inject BookingApiClient Api
+
+<PageTitle>Reservations · Ember &amp; Olive Admin</PageTitle>
+
+<div class="toolbar">
+    <div>
+        <h1>Reservations</h1>
+        <p class="muted">@(showAll ? "All upcoming and past bookings" : selectedDate.ToString("dddd, d MMMM yyyy"))</p>
+    </div>
+    <div class="controls">
+        <button class="btn" @onclick="() => ChangeDay(-1)" disabled="@showAll">‹</button>
+        <input type="date" value="@selectedDate.ToString("yyyy-MM-dd")" @onchange="OnDateChanged" disabled="@showAll" />
+        <button class="btn" @onclick="() => ChangeDay(1)" disabled="@showAll">›</button>
+        <button class="btn" @onclick="GoToToday" disabled="@showAll">Today</button>
+        <label class="toggle"><input type="checkbox" @bind="showAll" @bind:after="LoadAsync" /> Show all</label>
+    </div>
+</div>
+
+@if (error is not null)
+{
+    <div class="alert">
+        <strong>Can't reach the booking API.</strong> Start <code>EmberOlive.Api</code> first, then click
+        <button class="btn btn-small" @onclick="LoadAsync">Try again</button>
+        <div class="muted small">@error</div>
+    </div>
+}
+else if (reservations is null)
+{
+    <p class="muted">Loading…</p>
+}
+else
+{
+    <div class="stats">
+        <div class="stat"><span>@reservations.Count(r => r.Status == ReservationStatus.Pending)</span>Waiting</div>
+        <div class="stat"><span>@reservations.Count(r => r.Status == ReservationStatus.Confirmed)</span>Confirmed</div>
+        <div class="stat"><span>@reservations.Where(r => r.Status != ReservationStatus.Cancelled).Sum(r => r.Guests)</span>Guests expected</div>
+    </div>
+
+    @if (reservations.Count == 0)
+    {
+        <p class="empty">No reservations for this day yet.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    @if (showAll) { <th>Date</th> }
+                    <th>Time</th><th>Guest</th><th>Party</th><th>Notes</th><th>Status</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in reservations)
+                {
+                    <tr class="@(r.Status == ReservationStatus.Cancelled ? "cancelled" : "")">
+                        @if (showAll) { <td>@r.Date.ToString("dd MMM")</td> }
+                        <td class="time">@r.Time</td>
+                        <td>
+                            <div>@r.Name</div>
+                            <a class="muted small" href="mailto:@r.Email">@r.Email</a>
+                        </td>
+                        <td>@r.Guests</td>
+                        <td class="notes">@r.Notes</td>
+                        <td><span class="badge @r.Status.ToString().ToLowerInvariant()">@r.Status</span></td>
+                        <td class="actions">
+                            @if (r.Status != ReservationStatus.Confirmed)
+                            {
+                                <button class="btn btn-small btn-confirm" @onclick="() => SetStatusAsync(r, ReservationStatus.Confirmed)">Confirm</button>
+                            }
+                            @if (r.Status != ReservationStatus.Cancelled)
+                            {
+                                <button class="btn btn-small btn-cancel" @onclick="() => SetStatusAsync(r, ReservationStatus.Cancelled)">Cancel</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private DateOnly selectedDate = DateOnly.FromDateTime(DateTime.Today);
+    private bool showAll;
+    private List<ReservationDto>? reservations;
+    private string? error;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        error = null;
+        try
+        {
+            reservations = await Api.GetReservationsAsync(showAll ? null : selectedDate);
+        }
+        catch (HttpRequestException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task OnDateChanged(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParse(e.Value?.ToString(), out var date))
+        {
+            selectedDate = date;
+            await LoadAsync();
+        }
+    }
+
+    private Task ChangeDay(int days)
+    {
+        selectedDate = selectedDate.AddDays(days);
+        return LoadAsync();
+    }
+
+    private Task GoToToday()
+    {
+        selectedDate = DateOnly.FromDateTime(DateTime.Today);
+        return LoadAsync();
+    }
+
+    private async Task SetStatusAsync(ReservationDto reservation, ReservationStatus status)
+    {
+        var updated = await Api.UpdateStatusAsync(reservation.Id, status);
+        if (updated is not null && reservations is not null)
+        {
+            reservations[reservations.IndexOf(reservation)] = updated;
+        }
+    }
+}

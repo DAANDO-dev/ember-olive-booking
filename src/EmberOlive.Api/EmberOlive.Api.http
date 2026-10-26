@@ -1,0 +1,42 @@
+### Try the API from Rider: click the green ▶ next to each request.
+@Api = http://localhost:5091
+
+### Is the API running?
+GET {{Api}}/
+
+### Create a reservation (change the date to a future day)
+POST {{Api}}/api/reservations
+Content-Type: application/json
+
+{
+  "name": "Maria Lopez",
+  "email": "maria@example.com",
+  "date": "2026-12-12",
+  "time": "19:30",
+  "guests": 4,
+  "notes": "Birthday dinner, window table if possible"
+}
+
+### A bad request: shows the validation errors
+POST {{Api}}/api/reservations
+Content-Type: application/json
+
+{
+  "name": "M",
+  "email": "not-an-email",
+  "date": "2020-01-01",
+  "time": "7pm",
+  "guests": 20
+}
+
+### All reservations
+GET {{Api}}/api/reservations
+
+### Reservations for one day
+GET {{Api}}/api/reservations?date=2026-12-12
+
+### Confirm reservation 1
+PATCH {{Api}}/api/reservations/1/status
+Content-Type: application/json
+
+{ "status": "Confirmed" }
