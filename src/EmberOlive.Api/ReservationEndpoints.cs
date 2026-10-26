@@ -11,10 +11,14 @@ public static class ReservationEndpoints
     {
         var group = app.MapGroup("/api/reservations").WithTags("Reservations");
 
+        // Public: guests book from the website.
         group.MapPost("/", CreateAsync);
-        group.MapGet("/", ListAsync);
-        group.MapGet("/{id:int}", GetAsync);
-        group.MapPatch("/{id:int}/status", UpdateStatusAsync);
+
+        // Private: only the admin (with the secret key) can see guests' details or change bookings.
+        var admin = group.MapGroup("").AddEndpointFilter<AdminKeyFilter>();
+        admin.MapGet("/", ListAsync);
+        admin.MapGet("/{id:int}", GetAsync);
+        admin.MapPatch("/{id:int}/status", UpdateStatusAsync);
     }
 
     // POST /api/reservations — the website sends a new booking request.

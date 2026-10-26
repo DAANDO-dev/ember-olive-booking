@@ -1,0 +1,57 @@
+@page "/login"
+@layout Layout.LoginLayout
+@inject OwnerAccount Owner
+
+<PageTitle>Log in · Ember &amp; Olive Admin</PageTitle>
+
+<div class="login-card">
+    <div class="brand brand-dark">
+        <span class="brand-mark">E&amp;O</span>
+        <span>Ember &amp; Olive <em>Admin</em></span>
+    </div>
+
+    <h1>Owner login</h1>
+
+    @if (!Owner.IsConfigured)
+    {
+        <div class="alert">
+            <strong>No owner password is set yet.</strong>
+            Run this once in a terminal, in the <code>ember-olive-booking</code> folder:
+            <pre>dotnet run --project src/EmberOlive.Admin -- set-owner-password</pre>
+            Then restart the admin.
+        </div>
+    }
+    else
+    {
+        @if (Error is not null)
+        {
+            <div class="alert">Wrong username or password.</div>
+        }
+        @if (LoggedOut is not null)
+        {
+            <div class="notice">You are logged out.</div>
+        }
+
+        <form method="post" action="/account/login" class="login-form">
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+
+            <label>
+                Username
+                <input name="username" autocomplete="username" required autofocus />
+            </label>
+            <label>
+                Password
+                <input name="password" type="password" autocomplete="current-password" required />
+            </label>
+
+            <button type="submit" class="btn btn-confirm btn-wide">Log in</button>
+        </form>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public string? LoggedOut { get; set; }
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+}

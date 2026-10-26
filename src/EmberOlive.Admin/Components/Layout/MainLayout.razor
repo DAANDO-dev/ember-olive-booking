@@ -5,6 +5,15 @@
         <span class="brand-mark">E&amp;O</span>
         <span>Ember &amp; Olive <em>Admin</em></span>
     </div>
+    <AuthorizeView>
+        <Authorized>
+            <form method="post" action="/account/logout" class="logout">
+                <AntiforgeryToken />
+                <span class="who">@context.User.Identity?.Name</span>
+                <button type="submit" class="btn btn-small btn-dark">Log out</button>
+            </form>
+        </Authorized>
+    </AuthorizeView>
 </header>
 
 <main class="page">
