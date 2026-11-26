@@ -33,7 +33,13 @@ using (var scope = app.Services.CreateScope())
 
 if (app.Environment.IsDevelopment())
 {
+    // OpenAPI description at /openapi/v1.json and a clickable Swagger page at /swagger (local development only).
     app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "Ember & Olive Booking API");
+        options.DocumentTitle = "Ember & Olive Booking API";
+    });
 }
 
 app.UseCors();

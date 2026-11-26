@@ -1,6 +1,8 @@
 # Ember & Olive — Booking System
 
-Reservation back-end and admin panel for the [Ember & Olive](../websites/restaurant-web) demo restaurant website.
+Reservation back-end and admin panel for the Ember & Olive demo restaurant website (a separate Next.js site).
+
+**Stack:** .NET 10 · ASP.NET Core Minimal API · EF Core (SQLite) · Blazor Server · OpenAPI / Swagger · xUnit integration tests
 
 ```
 Website (Next.js)  ──►  EmberOlive.Api (ASP.NET Core + SQLite)  ◄──  EmberOlive.Admin (Blazor)
@@ -14,6 +16,7 @@ Website (Next.js)  ──►  EmberOlive.Api (ASP.NET Core + SQLite)  ◄── 
 | `src/EmberOlive.Shared` | Models used by both API and admin (`CreateReservationRequest`, `ReservationDto`, `ReservationStatus`) |
 | `src/EmberOlive.Api` | Minimal API on .NET 10. Stores bookings in `bookings.db` (SQLite, created on first start) |
 | `src/EmberOlive.Admin` | Blazor Server admin page: bookings per day, confirm / cancel, guest counts |
+| `tests/EmberOlive.Api.Tests` | xUnit integration tests: the real API runs in memory against a temporary SQLite file |
 
 ## API
 
@@ -27,7 +30,21 @@ Website (Next.js)  ──►  EmberOlive.Api (ASP.NET Core + SQLite)  ◄── 
 "Admin key" endpoints need the `X-Admin-Key` header, otherwise they answer `401`. Only the Blazor admin
 sends it (from the server, never from a browser).
 
-Try the public request from Rider with `src/EmberOlive.Api/EmberOlive.Api.http`.
+Try the requests from Rider with `src/EmberOlive.Api/EmberOlive.Api.http`, or open **Swagger UI** at
+http://localhost:5091/swagger while the API runs in Development (OpenAPI document: `/openapi/v1.json`).
+
+## Tests
+
+```bash
+dotnet test
+```
+
+16 integration tests (`WebApplicationFactory` + a throw-away SQLite file per run) cover:
+
+- valid booking → `201 Created` with status `Pending`; names trimmed, blank notes stored as `null`
+- validation → `400` with field errors: past date, guests outside 1–8, time not `HH:mm`, bad email, too-short name
+- admin key → `401` without or with a wrong key, `503` when no key is configured (fails closed)
+- admin flow → list one day, confirm a booking, `404` for an unknown id
 
 ## Security
 
@@ -42,7 +59,16 @@ On a real server, set the same values as environment variables (e.g. `Owner__Pas
 The admin uses a cookie login (8 hours, HttpOnly, SameSite=Strict), antiforgery tokens on login/logout,
 and allows at most 5 login attempts per minute per address.
 
-## First time: set the owner password
+## First time: set the API key and the owner password
+
+Pick one long random value and give it to both projects:
+
+```bash
+dotnet user-secrets set AdminApiKey "<long-random-value>" --project src/EmberOlive.Api
+dotnet user-secrets set BookingApi:AdminKey "<long-random-value>" --project src/EmberOlive.Admin
+```
+
+Then create the owner login:
 
 ```bash
 dotnet run --project src/EmberOlive.Admin -- set-owner-password
@@ -68,5 +94,5 @@ dotnet run --project src/EmberOlive.Admin --launch-profile http
 ## Not done yet
 
 - Use **HTTPS** when hosting online (the login cookie must not travel over plain HTTP).
-- The shared API key was created on this PC only; a new machine or server needs its own (see Security).
+- Each machine or server needs its own API key (see "First time" above).
 - Uses `EnsureCreated()` for the database; switch to EF Core migrations before changing the table in production.

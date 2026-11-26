@@ -4,4 +4,7 @@
     <Project Path="src/EmberOlive.Api/EmberOlive.Api.csproj" />
     <Project Path="src/EmberOlive.Shared/EmberOlive.Shared.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EmberOlive.Api.Tests/EmberOlive.Api.Tests.csproj" />
+  </Folder>
 </Solution>
